@@ -1051,7 +1051,7 @@
         </a>
         <a class="platform-link" data-service="bandcamp" data-artist="https://mikekitai.bandcamp.com/" href="https://mikekitai.bandcamp.com/" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M0 18.75l7.437-13.5H24l-7.438 13.5H0z"/></svg>
-          <span>Bandcamp<small>older songs</small></span>
+          <span>Bandcamp</span>
         </a>
       </div>
       <div class="songs">
@@ -1087,7 +1087,7 @@
     // The markup above is the newest song and works without this script. Every
     // song also has its own address (mikekitai.com/#drive) for posts that use it.
     // Next release: change the block above and add it at the top of this list.
-    // A service left out does not have the song, so its button says so.
+    // A service left out does not have the song, so its button says so (not Bandcamp).
     (function () {
       const SONGS = {
         'iddkyn': { name: 'I Don’t Even Know Your Name', label: 'Latest release', video: 'C1FsKvqYub4',
@@ -1133,7 +1133,8 @@
         $('now-title').textContent = song.name;
         links.forEach(a => {
           a.href = song[a.dataset.service] || a.dataset.artist;
-          a.querySelector('small').hidden = a.dataset.service in song;
+          const note = a.querySelector('small');
+          if (note) note.hidden = a.dataset.service in song;
         });
         tiles.forEach(t => t.dataset.song === id ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current'));
         now.classList.remove('swap');
