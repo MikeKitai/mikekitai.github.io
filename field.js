@@ -58,6 +58,20 @@
       });
     }
 
+    /* Stowaways: a handful of the marks are another logo. It arrives as a
+       white bitmap and is tinted with the same palette. */
+    var GUESTS = 9, guests = null, guestM = null, guestC = null;
+    function tint(bitmap, colour) {
+      return LEVELS.map(function (n) {
+        var c = makeCanvas(n), g = c.getContext('2d');
+        g.drawImage(bitmap, 0, 0, n, n);
+        g.globalCompositeOperation = 'source-in';
+        g.fillStyle = colour;
+        g.fillRect(0, 0, n, n);
+        return c;
+      });
+    }
+
     function pick(set, px) {
       for (var i = set.length - 1; i > 0; i--) { if (LEVELS[i] >= px) { return set[i]; } }
       return set[0];
@@ -105,6 +119,7 @@
       p.t = Math.floor(Math.random() * HUES.length);
       p.gph = Math.random() * GLITCH_MS * 2;
       p.ox = 0; p.oy = 0;
+      if (p.guest) { p.s = 34 + Math.random() * 40; }
       return p;
     }
 
@@ -196,13 +211,13 @@
           if (g[0] || g[1] || g[2] || g[3]) {
             var off = cfg.jitter * Math.max(0.35, Math.min(1.6, s / 22));
             ctx.globalAlpha = a * 0.4;
-            ctx.drawImage(pick(ghostM, spx), -s/2 + g[0]*off, -s/2 + g[1]*off, s, s);
-            ctx.drawImage(pick(ghostC, spx), -s/2 + g[2]*off, -s/2 + g[3]*off, s, s);
+            ctx.drawImage(pick(p.guest ? guestM : ghostM, spx), -s/2 + g[0]*off, -s/2 + g[1]*off, s, s);
+            ctx.drawImage(pick(p.guest ? guestC : ghostC, spx), -s/2 + g[2]*off, -s/2 + g[3]*off, s, s);
           }
         }
 
         ctx.globalAlpha = a;
-        ctx.drawImage(pick(sprites[p.t], spx), -s/2, -s/2, s, s);
+        ctx.drawImage(pick((p.guest ? guests : sprites)[p.t], spx), -s/2, -s/2, s, s);
       }
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -270,6 +285,16 @@
           break;
         case 'run':
           run(m.on);
+          break;
+        case 'guest':
+          guests = HUES.map(function (c) { return tint(m.bitmap, c); });
+          guestM = tint(m.bitmap, GHOST_M);
+          guestC = tint(m.bitmap, GHOST_C);
+          for (var i = 0; i < GUESTS && i < parts.length; i++) {
+            parts[i].guest = true;
+            spawn(parts[i]);
+          }
+          if (reduced) { draw(performance.now()); }
           break;
       }
     };
@@ -344,9 +369,19 @@
     var canWork = typeof Worker === 'function' && typeof OffscreenCanvas === 'function' &&
                   typeof cv.transferControlToOffscreen === 'function';
     if (canWork) {
-      try { runInWorker(); return; } catch (e) { /* fall through */ }
+      try { runInWorker(); inviteGuests(); return; } catch (e) { /* fall through */ }
     }
     runHere();
+    inviteGuests();
+  }
+
+  function inviteGuests() {
+    if (typeof createImageBitmap !== 'function') { return; }
+    var img = new Image();
+    img.onload = function () {
+      createImageBitmap(img).then(function (b) { send({ type: 'guest', bitmap: b }); }, function () {});
+    };
+    img.src = 'lw-mark.webp';
   }
 
   addEventListener('pointermove', function (e) {
